@@ -1,925 +1,190 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>FOUNDER OPERATIVE - Business Strategy Simulator</title>
-    <style>
-        /* CSS Reset & Variable Definitions */
-        :root {
-            --bg-color: #05080a;
-            --main-accent: #00f2ff;
-            --main-accent-dim: #007780;
-            --text-color: #d0e0e3;
-            --panel-bg: rgba(10, 20, 30, 0.85);
-            --panel-border: rgba(0, 242, 255, 0.4);
-            --positive-value: #33ff33;
-            --negative-value: #ff3333;
-            --font-stack: 'Rajdhani', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-        }
-
-        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap');
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            -webkit-tap-highlight-color: transparent;
-            font-family: var(--font-stack);
-        }
-
-        body, html {
-            width: 100%;
-            height: 100%;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            overflow: hidden;
-            font-weight: 500;
-        }
-
-        /* 16:9 Aspect Ratio Container for Desktop/Web Preview */
-        .stage {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 177.78vh; /* 16:9 */
-            height: 100vh;
-            max-width: 100vw;
-            max-height: 56.25vw; /* 16:9 */
-            transform: translate(-50%, -50%);
-            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%2305080a"/><g opacity="0.1"><circle cx="20" cy="20" r="1" fill="%2300f2ff"/><circle cx="80" cy="20" r="1" fill="%2300f2ff"/><circle cx="50" cy="50" r="1" fill="%2300f2ff"/><circle cx="20" cy="80" r="1" fill="%2300f2ff"/><circle cx="80" cy="80" r="1" fill="%2300f2ff"/></g></svg>');
-            background-size: cover;
-            box-shadow: 0 0 50px rgba(0,0,0,0.8);
-            overflow: hidden;
-        }
-
-        /* Scanline Overlay for visual depth */
-        .stage::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%);
-            background-size: 100% 4px;
-            z-index: 999;
-            pointer-events: none;
-            opacity: 0.3;
-        }
-
-        /* --- 1. TOP HUD (Match Reference Structure) --- */
-        .hud-top {
-            position: absolute;
-            top: 1vh;
-            left: 1vw;
-            right: 1vw;
-            height: 8vh;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 100;
-        }
-
-        .hud-left, .hud-right {
-            display: flex;
-            gap: 1.5vw;
-            align-items: center;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            padding: 0.5vh 1.5vw;
-            border-radius: 4px;
-        }
-
-        .logo-area {
-            font-size: 2.5vh;
-            font-weight: 700;
-            color: var(--main-accent);
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-        }
-
-        .hud-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .hud-label {
-            font-size: 1.2vh;
-            text-transform: uppercase;
-            color: rgba(255,255,255,0.6);
-            letter-spacing: 0.05em;
-        }
-
-        .hud-value {
-            font-size: 2vh;
-            font-weight: 600;
-        }
-
-        .value-money { color: var(--positive-value); }
-        .value-danger { color: var(--negative-value); }
-
-        .time-display {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-        }
-
-        .current-month {
-            font-size: 2vh;
-            font-weight: 700;
-            color: var(--main-accent);
-        }
-
-        .next-event {
-            font-size: 1.2vh;
-            color: var(--text-color);
-        }
-
-        /* --- 2. LEFT SQUAD COLUMN (Match Quality Level) --- */
-        .squad-column {
-            position: absolute;
-            top: 10vh;
-            left: 1vw;
-            width: 10vw;
-            display: flex;
-            flex-direction: column;
-            gap: 1vh;
-            z-index: 90;
-        }
-
-        .squad-title {
-            font-size: 1.4vh;
-            text-transform: uppercase;
-            color: #fff;
-            margin-bottom: 0.5vh;
-        }
-
-        .squad-member {
-            width: 100%;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 4px;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .squad-member:hover, .squad-member.selected {
-            background-color: rgba(0, 242, 255, 0.15);
-        }
-
-        .squad-portrait-container {
-            width: 100%;
-            padding-bottom: 133%; /* 3:4 portrait ratio */
-            background-size: cover;
-            background-position: center;
-            position: relative;
-        }
-
-        /* Squad Portaits: Premium, matching the overall art style. 
-           (In production, these would be separate image files.) */
-        .portrait-fin { background-image: url('https://replicate.delivery/pbxt/HlY7R23Gq9K29q6p9s8w8b8F8T8K8U8X8R8G8V8K8P8W8B/out-0.png'); } /* CEO Portrait base */
-        .portrait-tech { background-image: url('https://replicate.delivery/pbxt/HlY7R23Gq9K29q6p9s8w8b8F8T8K8U8X8R8G8V8K8P8W8B/out-0.png'); } /* CTO - Placeholder in same style */
-        .portrait-ops { background-image: url('https://replicate.delivery/pbxt/HlY7R23Gq9K29q6p9s8w8b8F8T8K8U8X8R8G8V8K8P8W8B/out-0.png'); } /* COO - Placeholder in same style */
-        .portrait-growth { background-image: url('https://replicate.delivery/pbxt/HlY7R23Gq9K29q6p9s8w8b8F8T8K8U8X8R8G8V8K8P8W8B/out-0.png'); } /* VP Growth - Placeholder */
-
-        .member-info {
-            padding: 0.5vh;
-        }
-
-        .member-name {
-            font-size: 1.3vh;
-            font-weight: 600;
-            color: #fff;
-        }
-
-        .member-role {
-            font-size: 1.1vh;
-            color: var(--main-accent);
-            text-transform: uppercase;
-        }
-
-        .member-status {
-            position: absolute;
-            top: 0.5vh;
-            right: 0.5vh;
-            font-size: 1.1vh;
-            padding: 0.1vh 0.4vh;
-            border-radius: 2px;
-            background: rgba(0,255,0,0.3);
-            color: #fff;
-        }
-
-        /* --- 3. LARGE CENTRAL CHARACTER (Main Founder / Advisor) --- */
-        .main-character-anchor {
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            height: 95%; /* Size of character on screen */
-            transform: translateX(-50%);
-            display: flex;
-            align-items: flex-end;
-            z-index: 10;
-        }
-
-        /* The CEO image. This is the premium art requirement. We use the original CEO image reference URL. */
-        .main-character-img {
-            max-height: 100%;
-            height: auto;
-            width: auto;
-            display: block;
-            pointer-events: none;
-        }
-
-        /* Dialogue Box overlay (Match lower action zone interaction) */
-        .dialogue-overlay {
-            position: absolute;
-            bottom: 20vh;
-            left: 20%;
-            right: 20%;
-            height: 15vh;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            z-index: 12;
-            padding: 2vh;
-            border-radius: 4px;
-            display: flex;
-            align-items: flex-start;
-            gap: 2vh;
-        }
-
-        .dialogue-portrait {
-            width: 10vh;
-            height: 10vh;
-            background-image: url('https://replicate.delivery/pbxt/HlY7R23Gq9K29q6p9s8w8b8F8T8K8U8X8R8G8V8K8P8W8B/out-0.png');
-            background-size: cover;
-            background-position: center 20%; /* Top focus */
-            border-radius: 50%;
-            border: 2px solid var(--main-accent);
-        }
-
-        .dialogue-text-area {
-            flex-grow: 1;
-        }
-
-        .dialogue-speaker {
-            font-weight: 700;
-            color: #fff;
-            text-transform: uppercase;
-            font-size: 1.5vh;
-            margin-bottom: 0.5vh;
-        }
-
-        .dialogue-body {
-            font-size: 1.7vh;
-            line-height: 1.4;
-            color: var(--text-color);
-        }
-
-        /* --- 4. RIGHT MISSION BRIEFING PANEL --- */
-        .mission-panel {
-            position: absolute;
-            top: 10vh;
-            right: 1vw;
-            width: 25vw;
-            max-height: 60vh;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 4px;
-            z-index: 90;
-            padding: 1.5vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .mission-header {
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            padding-bottom: 1vh;
-            margin-bottom: 1vh;
-        }
-
-        .mission-objective-title {
-            font-size: 2vh;
-            font-weight: 700;
-            color: var(--main-accent);
-            text-transform: uppercase;
-        }
-
-        .mission-objective-desc {
-            font-size: 1.4vh;
-            color: #fff;
-            line-height: 1.3;
-        }
-
-        .mission-tasks {
-            flex-grow: 1;
-            overflow-y: auto;
-            margin-bottom: 1vh;
-            scrollbar-width: thin;
-        }
-
-        .mission-tasks::-webkit-scrollbar {
-            width: 3px;
-        }
-        .mission-tasks::-webkit-scrollbar-thumb {
-            background-color: var(--main-accent);
-        }
-
-        .task-item {
-            display: flex;
-            gap: 1vw;
-            padding: 1vh;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-            align-items: center;
-        }
-
-        .task-icon {
-            font-size: 2.5vh;
-            color: var(--main-accent);
-        }
-
-        .task-detail {
-            flex-grow: 1;
-        }
-
-        .task-title {
-            font-size: 1.5vh;
-            color: #fff;
-            font-weight: 600;
-        }
-
-        .task-brief {
-            font-size: 1.2vh;
-            color: rgba(255,255,255,0.7);
-        }
-
-        .task-progress {
-            font-size: 1.4vh;
-            font-weight: 700;
-            color: var(--main-accent);
-            white-space: nowrap;
-        }
-
-        /* --- 5. LOWER ACTION ZONE / Bottom Navigation --- */
-        .hud-bottom {
-            position: absolute;
-            bottom: 1vh;
-            left: 1vw;
-            right: 1vw;
-            height: 15vh;
-            z-index: 100;
-            display: flex;
-            gap: 1vw;
-        }
-
-        /* Action Commands Panel (3 per Month) */
-        .action-commands-panel {
-            flex-grow: 1;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 4px;
-            padding: 1vh;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1vw;
-        }
-
-        .action-button {
-            background: rgba(10, 30, 50, 0.7);
-            border: 1px solid rgba(0, 242, 255, 0.3);
-            border-radius: 4px;
-            color: #fff;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 1.5vh;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .action-button:hover {
-            border-color: var(--main-accent);
-            background-color: rgba(0, 242, 255, 0.1);
-        }
-
-        .action-button:active {
-            transform: scale(0.98);
-        }
-
-        .action-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: start;
-        }
-
-        .action-type {
-            font-size: 1.2vh;
-            text-transform: uppercase;
-            color: var(--main-accent);
-        }
-
-        .action-cost {
-            font-size: 1.4vh;
-            font-weight: 700;
-        }
-
-        .action-title {
-            font-size: 1.6vh;
-            font-weight: 700;
-            text-align: center;
-        }
-
-        .action-effect {
-            font-size: 1.1vh;
-            text-align: center;
-            color: rgba(255,255,255,0.7);
-            min-height: 2.8vh; /* 2 lines max */
-        }
-
-        .next-turn-container {
-            width: 12vw;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 4px;
-            padding: 1vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .btn-next-turn {
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(135deg, rgba(0, 242, 255, 0.4) 0%, rgba(0, 119, 128, 0.4) 100%);
-            border: 2px solid var(--main-accent);
-            border-radius: 4px;
-            color: #fff;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 1.6vh;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .btn-next-turn:hover {
-            background: linear-gradient(135deg, rgba(0, 242, 255, 0.6) 0%, rgba(0, 119, 128, 0.6) 100%);
-        }
-
-        /* --- UI Modals & Overlays --- */
-        .ui-modal {
-            position: absolute;
-            inset: 0;
-            background-color: rgba(0, 0, 0, 0.8);
-            display: none; /* Hidden by default */
-            justify-content: center;
-            align-items: center;
-            z-index: 200;
-            pointer-events: auto;
-        }
-
-        .result-panel {
-            width: 35vw;
-            background: var(--panel-bg);
-            border: 2px solid var(--main-accent);
-            border-radius: 4px;
-            padding: 2.5vh;
-            animation: modalFade 0.3s ease;
-        }
-
-        @keyframes modalFade {
-            from { opacity: 0; transform: scale(0.9); }
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        .result-title {
-            font-size: 2.5vh;
-            font-weight: 700;
-            color: #fff;
-            text-align: center;
-            margin-bottom: 2vh;
-            text-transform: uppercase;
-        }
-
-        .result-impact {
-            margin-bottom: 2vh;
-        }
-
-        .impact-item {
-            display: flex;
-            justify-content: space-between;
-            font-size: 1.8vh;
-            padding: 0.5vh 0;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-        }
-
-        .impact-label { color: var(--text-color); }
-        .impact-value.neg { color: var(--negative-value); font-weight: 700;}
-        .impact-value.pos { color: var(--positive-value); font-weight: 700;}
-
-        .btn-dismiss {
-            width: 100%;
-            padding: 1.5vh;
-            background-color: rgba(0, 242, 255, 0.2);
-            border: 1px solid var(--main-accent);
-            color: #fff;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 1.6vh;
-            cursor: pointer;
-            margin-top: 1vh;
-        }
-
-        .btn-dismiss:hover {
-            background-color: rgba(0, 242, 255, 0.4);
-        }
-
-        /* Final state over */
-        .game-over-panel {
-            text-align: center;
-            padding: 5vh;
-        }
-        .game-over-title { color: var(--main-accent); font-size: 4vh; }
-
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Founder Operative｜三個月商業決策模擬</title>
+<style>
+:root{color-scheme:dark;--bg:#07111b;--panel:#112334;--line:#274255;--accent:#67e8e3;--muted:#a9bdcd;--text:#f0f7fb;--good:#80e4af;--warn:#ffbc98;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#16364b 0,var(--bg) 55%);color:var(--text);line-height:1.5;min-height:100vh}
+main{width:min(100%,1040px);margin:auto;padding:clamp(16px,3vw,32px)}
+header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em}h2{font-size:21px}h3{font-size:17px}
+small,.muted{color:var(--muted)}.note{font-size:14px;color:var(--muted);margin-top:7px}
+.month-chip{color:var(--accent);border:1px solid var(--line);border-radius:99px;padding:8px 14px;white-space:nowrap;font-weight:700}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.metric label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.metric strong{font-size:clamp(17px,3vw,25px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.good{color:var(--good)}.warn{color:var(--warn)}.panel{margin-bottom:16px}.panel h2{margin-bottom:12px}.panel>p{margin-bottom:12px}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+button{font:inherit;cursor:pointer;color:var(--text);border-radius:12px;min-height:48px;border:1px solid var(--line);background:#173448;padding:12px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.choice{text-align:left;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.choice .cost{font-weight:800;color:var(--accent)}.choice .effect{font-size:14px;color:var(--muted)}.choice[aria-pressed="true"]{border:2px solid var(--accent);background:#1b4b59}
+.primary{width:100%;background:#67e8e3;color:#082129;font-weight:800;border:none}
+.ledger{margin:14px 0}.ledger-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ledger-row span:last-child{text-align:right;font-weight:700;white-space:normal;font-variant-numeric:tabular-nums}
+.report-card{padding:14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.report-card h3{margin-bottom:7px}.summary{display:grid;gap:8px;margin:12px 0 16px;padding:0;list-style:none}
+.summary li{padding:11px;border:1px solid var(--line);border-radius:8px}
+[hidden]{display:none!important}
+@media(max-width:640px){main{padding:14px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric,.panel{padding:14px}.choices{grid-template-columns:1fr}.choice{min-height:100px}.metric strong{font-size:20px}.ledger-row{font-size:15px}}
+</style>
 </head>
 <body>
-
-<div class="stage">
-
-    <header class="hud-top">
-        <div class="hud-left">
-            <div class="logo-area">FOUNDER OPERATIVE</div>
-            <div class="hud-item">
-                <div class="hud-label">RUNWAY</div>
-                <div class="hud-value value-danger" id="runway">6 MO</div>
-            </div>
-            <div class="hud-item">
-                <div class="hud-label">CASH-FLOW</div>
-                <div class="hud-value value-money" id="cashflow">+$2.1K</div>
-            </div>
-            <div class="hud-item">
-                <div class="hud-label">BURN</div>
-                <div class="hud-value value-danger" id="burn">-$14.5K</div>
-            </div>
-        </div>
-        
-        <div class="hud-right">
-            <div class="hud-item">
-                <div class="hud-label">MOMENTUM</div>
-                <div class="hud-value" id="momentum">48%</div>
-            </div>
-            <div class="hud-item">
-                <div class="hud-label">MORALE</div>
-                <div class="hud-value" id="morale">62%</div>
-            </div>
-            <div class="hud-item">
-                <div class="hud-label">CASH RESERVE</div>
-                <div class="hud-value value-money" id="cash">$87.2K</div>
-            </div>
-            <div class="time-display">
-                <div class="current-month" id="month">JAN / 2024</div>
-                <div class="next-event">BOARD REVIEW [3 MO]</div>
-            </div>
-        </div>
-    </header>
-
-    <aside class="squad-column">
-        <h2 class="squad-title">EXEC TEAM</h2>
-        
-        <div class="squad-member selected">
-            <div class="squad-portrait-container portrait-fin"></div>
-            <div class="member-status">READY</div>
-            <div class="member-info">
-                <div class="member-name">SARAH CHEN</div>
-                <div class="member-role">FINANCIAL OPERATOR</div>
-            </div>
-        </div>
-
-        <div class="squad-member">
-            <div class="squad-portrait-container portrait-tech"></div>
-            <div class="member-status">BUSY</div>
-            <div class="member-info">
-                <div class="member-name">KENJI TANAKA</div>
-                <div class="member-role">AI / ENGINEERING</div>
-            </div>
-        </div>
-
-        <div class="squad-member">
-            <div class="squad-portrait-container portrait-ops"></div>
-            <div class="member-status">READY</div>
-            <div class="member-info">
-                <div class="member-name">MARCUS REED</div>
-                <div class="member-role">OPERATIONS</div>
-            </div>
-        </div>
-
-        <div class="squad-member">
-            <div class="squad-portrait-container portrait-growth"></div>
-            <div class="member-status">READY</div>
-            <div class="member-info">
-                <div class="member-name">LEILA KAUR</div>
-                <div class="member-role">GROWTH / ACQUISITION</div>
-            </div>
-        </div>
-    </aside>
-
-    <main class="main-character-anchor">
-        <img src="https://replicate.delivery/pbxt/HlY7R23Gq9K29q6p9s8w8b8F8T8K8U8X8R8G8V8K8P8W8B/out-0.png" 
-             alt="Founder / CEO" 
-             class="main-character-img">
-    </main>
-
-    <div class="dialogue-overlay" id="dialogueBox">
-        <div class="dialogue-portrait"></div>
-        <div class="dialogue-text-area">
-            <div class="dialogue-speaker">SARAH CHEN [FOUNDER]</div>
-            <div class="dialogue-body" id="dialogueText">"Current monthly burn is too high. The new High-Ticket offer needs traction, or we run dry in 6 months. What's the priority for January?"</div>
-        </div>
-    </div>
-
-    <aside class="mission-panel">
-        <div class="mission-header">
-            <div class="mission-objective-title">Current Objective</div>
-            <div class="mission-objective-desc">Improve Runway & Achieve Cash-Flow Positive</div>
-        </div>
-        <div class="mission-tasks">
-            <div class="task-item">
-                <div class="task-icon">🗹</div>
-                <div class="task-detail">
-                    <div class="task-title">Protect Morale</div>
-                    <div class="task-brief">Burn and high stress are risking key team retention.</div>
-                </div>
-                <div class="task-progress">62%</div>
-            </div>
-            <div class="task-item">
-                <div class="task-icon">🗹</div>
-                <div class="task-detail">
-                    <div class="task-title">High-Ticket Traction</div>
-                    <div class="task-brief">Verify the momentum on the premium offer.</div>
-                </div>
-                <div class="task-progress">12%</div>
-            </div>
-            <div class="task-item">
-                <div class="task-icon">🗹</div>
-                <div class="task-detail">
-                    <div class="task-title">Leverage AI</div>
-                    <div class="task-brief">Cut administrative overhead.</div>
-                </div>
-                <div class="task-progress">0%</div>
-            </div>
-        </div>
-        <div class="active-effect">
-            <div class="hud-label">ACTIVE EVENT:</div>
-            <div style="font-size:1.3vh; color:var(--negative-value);">HIGH BURN HAZARD [-4 Runway Mo]</div>
-        </div>
-    </aside>
-
-    <footer class="hud-bottom">
-        <div class="action-commands-panel" id="actionCommands">
-            </div>
-
-        <div class="next-turn-container">
-            <button class="btn-next-turn" id="endTurnBtn">
-                END MONTH
-                <div class="hud-label">EXECUTE ACTIONS</div>
-            </button>
-        </div>
-    </footer>
-
-    <div class="ui-modal" id="resultModal">
-        <div class="result-panel">
-            <div class="result-title" id="resultTitle">Monthly Results</div>
-            <div class="result-impact" id="resultImpact">
-                </div>
-            <p id="resultStory" style="font-size: 1.5vh; margin-bottom: 2vh; line-height:1.3; color:#fff;"></p>
-            <button class="btn-dismiss" id="dismissResult">ACKNOWLEDGE (MONTH +1)</button>
-        </div>
-    </div>
-
-</div>
-
+<main>
+<header><div><h1>Founder Operative</h1><p class="muted">三個月商業策略模擬</p><p class="note">沿用原版九個選擇；數字為虛構情境、非實際公司資料或營收承諾。金額以原遊戲 $ 單位表示。</p></div><span id="monthLabel" class="month-chip"></span></header>
+<section aria-label="本期經營數據" class="metrics">
+ <div class="metric"><label>現金餘額</label><strong id="cash"></strong></div>
+ <div class="metric"><label>每月營運淨額</label><strong id="net"></strong></div>
+ <div class="metric"><label>資金可支撐</label><strong id="runway"></strong></div>
+ <div class="metric"><label>每月收入</label><strong id="income"></strong></div>
+ <div class="metric"><label>每月營運支出</label><strong id="expense"></strong></div>
+ <div class="metric"><label>市場動能 / 團隊士氣</label><strong id="scores"></strong></div>
+</section>
+<section class="panel" id="decision"><h2 id="roundTitle"></h2><p id="situation"></p><div id="choices" class="choices"></div><p id="selection" class="note" role="status"></p><button class="primary" type="button" id="execute" disabled>結算本月</button></section>
+<section class="panel" id="report" hidden><h2 id="reportTitle" tabindex="-1"></h2><p id="reportStory"></p><div id="ledger" class="ledger"></div><button type="button" id="continue" class="primary"></button></section>
+<section class="panel" id="board" hidden><h2 id="boardTitle" tabindex="-1"></h2><p id="boardText"></p><ul id="criteria" class="summary"></ul><h3>三個月決策紀錄</h3><div id="history"></div><button class="primary" type="button" id="restart">重新開始</button></section>
+<p class="note">資金可支撐月數＝現金 ÷ 每月淨耗用（取完整月）；若當月營運淨額≥0且現金為正，標示本期無淨耗用。一次性支出另計，非現實預測。重新開始會清除本局，無需登入、不收集資料。</p>
+</main>
 <script>
-    // 1. Database - Chapter / Month Data
-    const gameState = {
-        month: 0,
-        money: 87200,
-        burn: -14500,
-        cashflow: 2100,
-        runway: 6,
-        morale: 62,
-        momentum: 48,
-        data: {
-            months: ["JANUARY", "FEBRUARY", "MARCH"],
-            dialogue: [
-                "Current monthly burn is too high. The new High-Ticket offer needs traction, or we run dry in 6 months. How do we secure the momentum?",
-                "We’ve secured some momentum, but morale is sagging. High churn risk among engineers. Do we cut burn or secure retention?",
-                "The board review is this month. The new AI integration is showing promise. We must deliver results on the High-Ticket product.",
-                "Game Over. Check the board review results."
-            ],
-            actions: [
-                // JANUARY
-                [
-                    { id: 'cut_mkt', type: 'BURN CUT', cost: '$0', title: 'Pause Mkt Spend', effect: '-$8k Burn. Hits Momentum.', f: (s) => { s.burn += 8000; s.momentum -= 15; return "Pause Mkt: Burn reduced, but growth slowed."; } },
-                    { id: 'ai_ops', type: 'OPEX LEVERAGE', cost: '$10k', title: 'Implement AI Ops', effect: '$-3K Burn. Long-term efficiency.', f: (s) => { s.money -= 10000; s.burn += 3000; s.momentum += 5; s. morale += 5; return "AI implemented: Cut operational burn."; } },
-                    { id: 'ht_focus', type: 'REVENUE FOCUS', cost: '$5k', title: 'Aggressive High-Ticket Push', effect: 'Boost High-Ticket Progress. Hit morale.', f: (s) => { s.money -= 5000; s.cashflow += 3000; s.momentum += 20; s.morale -= 10; return "Pushed Offer: Increased cash-flow, lower morale."; } }
-                ],
-                // FEBRUARY
-                [
-                    { id: 'bonuses', type: 'TEAM RETENTION', cost: '$12k', title: 'Issue Retention Bonus', effect: '+25% Morale. Prevents Churn.', f: (s) => { s.money -= 12000; s.morale += 25; s.momentum += 5; return "Bonuses Paid: Team morale stabilized."; } },
-                    { id: 'ai_engineering', type: 'TECH LEVERAGE', cost: '$15k', title: 'Accelerate AI Dev', effect: '++AI Progress. Risk momentum drift.', f: (s) => { s.money -= 15000; s.momentum -= 5; s.morale += 10; return "Accelerated AI: Tech stack strong, focus shifted."; } },
-                    { id: 'outsource', type: 'BURN CUT', cost: '$0', title: 'Outsource Non-Core', effect: '-$6K Burn. Risk product momentum.', f: (s) => { s.burn += 6000; s.momentum -= 15; return "Outsourced: Burn reduced, product risks rose."; } }
-                ],
-                // MARCH
-                [
-                    { id: 'board_ppt', type: 'MOMENTUM FOCUS', cost: '$5k', title: 'Polish Board Pitch', effect: 'Secure Board Confidence. Boost Momentum.', f: (s) => { s.money -= 5000; s.momentum += 15; return "PPT Polished: Momentum high for review."; } },
-                    { id: 'launch', type: 'REVENUE FOCUS', cost: '$10k', title: 'Main Product Launch', effect: '+Cash Flow (??). Risk critical stability.', f: (s) => { s.money -= 10000; s.cashflow += 15000; s.burn += 2000; s.momentum += 10; s.morale -= 10; return "Launched: Cash-flow spiked, burn up."; } },
-                    { id: 'hiring', type: 'OPERATOR SWAP', cost: '$25k', title: 'Hire Senior COO', effect: 'Replace Founder as Operator. Boost Morale.', f: (s) => { s.money -= 25000; s.morale += 20; s.burn -= 2000; return "COO Hired: Founder focused, morale improved."; } }
-                ]
-            ]
-        }
-    };
-
-    const runResults = []; // Store the text results of the chosen actions.
-
-    // 2. UI References
-    const cashDiv = document.getElementById('cash');
-    const cashflowDiv = document.getElementById('cashflow');
-    const burnDiv = document.getElementById('burn');
-    const runwayDiv = document.getElementById('runway');
-    const momentumDiv = document.getElementById('momentum');
-    const moraleDiv = document.getElementById('morale');
-    const monthDiv = document.getElementById('month');
-    const dialogueDiv = document.getElementById('dialogueText');
-    const actionsPanel = document.getElementById('actionCommands');
-    const nextBtn = document.getElementById('endTurnBtn');
-
-    // Modals
-    const modal = document.getElementById('resultModal');
-    const resTitle = document.getElementById('resultTitle');
-    const resImpact = document.getElementById('resultImpact');
-    const resStory = document.getElementById('resultStory');
-    const dismissBtn = document.getElementById('dismissResult');
-
-    // 3. Render Functions
-    function updateHUD() {
-        // Calculate dynamic runway: cash / |burn - cashflow|
-        const netBurn = Math.abs(gameState.burn - gameState.cashflow);
-        gameState.runway = netBurn > 0 ? Math.floor(gameState.money / netBurn) : 'INF';
-        if (gameState.money < 0) gameState.runway = 0;
-
-        cashDiv.textContent = `$${(gameState.money / 1000).toFixed(1)}K`;
-        cashDiv.className = `hud-value ${gameState.money > 0 ? 'value-money' : 'value-danger'}`;
-        
-        cashflowDiv.textContent = `+$${(gameState.cashflow / 1000).toFixed(1)}K`;
-        burnDiv.textContent = `-$${(Math.abs(gameState.burn) / 1000).toFixed(1)}K`;
-        
-        runwayDiv.textContent = `${gameState.runway} MO`;
-        runwayDiv.className = `hud-value ${gameState.runway <= 2 ? 'value-danger' : 'value-money'}`;
-        
-        momentumDiv.textContent = `${gameState.momentum}%`;
-        moraleDiv.textContent = `${gameState.morale}%`;
-        monthDiv.textContent = `${gameState.data.months[gameState.month]} / 2024`;
-    }
-
-    function renderActions() {
-        actionsPanel.innerHTML = '';
-        if (gameState.month >= gameState.data.months.length) return;
-
-        const currentActions = gameState.data.actions[gameState.month];
-        currentActions.forEach(action => {
-            const btn = document.createElement('button');
-            btn.className = 'action-button';
-            btn.innerHTML = `
-                <div class="action-header">
-                    <div class="action-type">${action.type}</div>
-                    <div class="action-cost hud-value ${action.cost === '$0' ? '' : 'value-danger'}">${action.cost}</div>
-                </div>
-                <div class="action-title">${action.title}</div>
-                <div class="action-effect">${action.effect}</div>
-            `;
-            btn.addEventListener('click', () => selectAction(action, btn));
-            actionsPanel.appendChild(btn);
-        });
-    }
-
-    // 4. Interaction Logic
-    let selectedAction = null;
-
-    function selectAction(action, element) {
-        // Simple 1-per-month logic for this simplified simulator
-        document.querySelectorAll('.action-button').forEach(b => b.classList.remove('selected'));
-        element.classList.add('selected');
-        selectedAction = action;
-        nextBtn.innerHTML = `CONFIRM ${action.title}<div class="hud-label">EXECUTE MONTH</div>`;
-    }
-
-    function executeMonth() {
-        if (!selectedAction) {
-            alert('Please select a business action for this month.');
-            return;
-        }
-
-        // Run the action function on the gamestate
-        const runText = selectedAction.f(gameState);
-        runResults.push(runText);
-        
-        // Month increment
-        gameState.month++;
-
-        // Process monthly cash flow (Apply burn and cashflow)
-        gameState.money += (gameState.cashflow + gameState.burn);
-
-        // Limit metrics
-        gameState.momentum = Math.max(0, Math.min(100, gameState.momentum));
-        gameState.morale = Math.max(0, Math.min(100, gameState.morale));
-
-        // Display results in Modal
-        showResultModal(runText);
-        
-        // Reset selection
-        selectedAction = null;
-        nextBtn.innerHTML = `END MONTH<div class="hud-label">EXECUTE ACTIONS</div>`;
-    }
-
-    function showResultModal(runText) {
-        modal.style.display = 'flex';
-        resTitle.textContent = `${gameState.data.months[gameState.month-1]} Report`;
-        resStory.textContent = runText;
-        
-        // Impact visualization
-        resImpact.innerHTML = '';
-        // In a real game, this would track the diff. We will simulate it.
-        const addImpact = (label, val) => {
-            const row = document.createElement('div');
-            row.className = 'impact-item';
-            row.innerHTML = `<span class="impact-label">${label}</span><span class="impact-value ${val.startsWith('+') ? 'pos' : 'neg'}">${val}</span>`;
-            resImpact.appendChild(row);
-        };
-
-        addImpact("Cash Reserve", `${(gameState.cashflow + gameState.burn) / 1000 > 0 ? '+' : ''}${( (gameState.cashflow + gameState.burn) / 1000 ).toFixed(1)}K (Monthly)`);
-        if (gameState.runway < 2) addImpact("CRITICAL RUNWAY", `${gameState.runway} MO LEFT`);
-
-        if (gameState.month === gameState.data.months.length) {
-            dismissBtn.textContent = 'VIEW BOARD REVIEW (GAME OVER)';
-        }
-    }
-
-    function dismissModal() {
-        modal.style.display = 'none';
-        
-        if (gameState.month >= gameState.data.months.length) {
-            gameOver();
-            return;
-        }
-
-        updateHUD();
-        renderActions();
-        // Update Dialogue for new month
-        dialogueDiv.textContent = `"${gameState.data.dialogue[gameState.month]}"`;
-    }
-
-    function gameOver() {
-        // Replace panel content for Game Over screen
-        actionsPanel.innerHTML = '<div class="game-over-title">SIMULATION COMPLETE</div>';
-        nextBtn.style.display = 'none';
-        
-        resTitle.textContent = "BOARD REVIEW: RESULTS";
-        resImpact.innerHTML = '';
-        
-        let success = true;
-        if (gameState.money < 0) {
-            resStory.textContent = "Board Review Failed: The venture ran out of capital before the product momentum could secure refinancing.";
-            success = false;
-        } else if (gameState.runway < 3) {
-            resStory.textContent = "Board Review Failed: Confidence is too low. The runway is critical, the operation is unstable.";
-            success = false;
-        } else if (gameState.momentum < 50) {
-             resStory.textContent = "Board Review Failed: Though solvent, product momentum is stagnating. High risk of missing market window.";
-             success = false;
-        } else {
-             resStory.textContent = "Board Review Passed: You secured solvency, protected team morale, and demonstrated AI integration. Capital injection approved.";
-        }
-
-        showFinalSummary(success);
-    }
-
-    function showFinalSummary(success) {
-        modal.style.display = 'flex';
-        resTitle.textContent = success ? "SIMULATION SUCCESS" : "SIMULATION FAILED";
-        dismissBtn.textContent = 'RESTART SIMULATOR';
-        dismissBtn.onclick = () => window.location.reload();
-    }
-
-    // 5. Setup Listeners
-    nextBtn.addEventListener('click', executeMonth);
-    dismissBtn.addEventListener('click', dismissModal);
-
-    // Initial Load
-    updateHUD();
-    renderActions();
-
+'use strict';
+const $=id=>document.getElementById(id);
+const months=[
+ {name:'一月',situation:'現金緊張。維持營運、提升效率與開拓高單價業務，這個月選擇一項優先策略。',actions:[
+  {id:'cut_mkt',title:'暫停市場行銷支出',cost:0,income:0,expense:-8000,momentum:-15,morale:0,story:'降低固定營運成本，但市場動能下降。'},
+  {id:'ai_ops',title:'導入 AI 營運流程',cost:10000,income:0,expense:-3000,momentum:5,morale:5,story:'先投入一次性成本，降低每月營運支出。'},
+  {id:'ht_focus',title:'推進高單價業務',cost:5000,income:3000,expense:0,momentum:20,morale:-10,story:'每月收入增加，但團隊士氣受到壓力。'}
+ ]},
+ {name:'二月',situation:'考量團隊留任、技術開發與非核心工作成本，再選一項策略。',actions:[
+  {id:'bonuses',title:'發放留任獎金',cost:12000,income:0,expense:0,momentum:5,morale:25,story:'一次性支出換取團隊士氣與部分動能。'},
+  {id:'ai_engineering',title:'加速 AI 開發',cost:15000,income:0,expense:0,momentum:-5,morale:10,story:'投入開發，短期市場動能略降。'},
+  {id:'outsource',title:'外包非核心工作',cost:0,income:0,expense:-6000,momentum:-15,morale:0,story:'降低固定成本，但市場動能下降。'}
+ ]},
+ {name:'三月',situation:'董事會檢視前的最後一個月，選擇改善提案、推出主力產品或增加管理資源。',actions:[
+  {id:'board_ppt',title:'完善董事會提案',cost:5000,income:0,expense:0,momentum:15,morale:0,story:'提升市場動能，並消耗一次性現金。'},
+  {id:'launch',title:'推出主力產品',cost:10000,income:15000,expense:-2000,momentum:10,morale:-10,story:'依原版程式數值，增加每月收入並降低每月營運支出；士氣下降。'},
+  {id:'hiring',title:'聘請資深營運主管',cost:25000,income:0,expense:2000,momentum:0,morale:20,story:'增加一次性與每月支出，改善團隊士氣。'}
+ ]}
+];
+const clamp=n=>Math.max(0,Math.min(100,n));
+const netOf=s=>s.income-s.expense;
+function runwayOf(s){
+  if(s.cash<=0)return 0;
+  const net=netOf(s);
+  return net>=0?null:Math.floor(s.cash/(-net));
+}
+const fresh=()=>({month:0,cash:87200,income:2100,expense:14500,momentum:48,morale:62,history:[]});
+function advance(s,id){
+  const action=months[s.month]?.actions.find(a=>a.id===id);
+  if(!action)return null;
+  const income=s.income+action.income,expense=Math.max(0,s.expense+action.expense);
+  const net=income-expense,total=net-action.cost;
+  const next={month:s.month+1,cash:s.cash+total,income,expense,momentum:clamp(s.momentum+action.momentum),morale:clamp(s.morale+action.morale)};
+  const report={month:months[s.month].name,action:action.title,id:action.id,story:action.story,opening:s.cash,cost:action.cost,income,expense,net,total,cash:next.cash,runway:runwayOf(next),momentum:next.momentum,morale:next.morale};
+  return {...next,history:[...s.history,report]};
+}
+function boardOf(s){
+  if(s.month!==months.length)return null;
+  const runway=runwayOf(s);
+  const criteria=[
+    {label:'現金餘額為正',ok:s.cash>0},
+    {label:'資金可支撐至少 3 個月，或本期無淨耗用',ok:runway===null||runway>=3},
+    {label:'市場動能至少 50%',ok:s.momentum>=50}
+  ];
+  return {pass:criteria.every(x=>x.ok),criteria,runway,net:netOf(s)};
+}
+const money=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US');
+const signed=n=>(n>0?'+':'')+money(n);
+const runwayText=n=>n===null?'無淨耗用':n+' 個月';
+let state=fresh(),phase='choose',selected=null;
+function setMetric(id,value,good){
+  const el=$(id);el.textContent=value;el.className=good===undefined?'':good?'good':'warn';
+}
+function renderHud(){
+  $('monthLabel').textContent=phase==='board'?'董事會檢視':phase==='report'?months[state.month-1].name+' · 月結':months[state.month].name+' · 第 '+(state.month+1)+' / 3 月';
+  setMetric('cash',money(state.cash),state.cash>0);
+  setMetric('net',signed(netOf(state)),netOf(state)>=0);
+  const runway=runwayOf(state);setMetric('runway',runwayText(runway),runway===null||runway>=3);
+  setMetric('income',money(state.income));setMetric('expense',money(state.expense));
+  setMetric('scores',state.momentum+'% / '+state.morale+'%');
+}
+function show(which){
+  for(const name of ['decision','report','board'])$(name).hidden=name!==which;
+}
+function choiceEffect(a){
+  const parts=[];
+  if(a.income)parts.push('每月收入 '+signed(a.income));
+  if(a.expense)parts.push('每月支出 '+signed(a.expense));
+  if(a.momentum)parts.push('動能 '+(a.momentum>0?'+':'')+a.momentum+' 點');
+  if(a.morale)parts.push('士氣 '+(a.morale>0?'+':'')+a.morale+' 點');
+  return parts.join('／');
+}
+function selectAction(id,expectedMonth){
+  if(phase!=='choose'||state.month!==expectedMonth)return;
+  const a=months[state.month].actions.find(x=>x.id===id);
+  if(!a)return;
+  selected=id;
+  for(const button of $('choices').children)button.setAttribute('aria-pressed',String(button.dataset.id===id));
+  $('selection').textContent='已選：'+a.title+'。確認後結算一次。';
+  $('execute').disabled=false;
+}
+function renderChoice(){
+  phase='choose';selected=null;show('decision');renderHud();
+  const i=state.month,m=months[i];
+  $('roundTitle').textContent=m.name+'｜本月決策';
+  $('situation').textContent=m.situation;
+  $('choices').replaceChildren();
+  for(const a of m.actions){
+    const button=document.createElement('button');button.type='button';button.className='choice';button.dataset.id=a.id;button.setAttribute('aria-pressed','false');
+    const title=document.createElement('strong');title.textContent=a.title;
+    const cost=document.createElement('span');cost.className='cost';cost.textContent='一次性投入 '+money(a.cost);
+    const effect=document.createElement('span');effect.className='effect';effect.textContent=choiceEffect(a);
+    button.append(title,cost,effect);button.addEventListener('click',()=>selectAction(a.id,i));$('choices').append(button);
+  }
+  $('execute').disabled=true;$('selection').textContent='請選擇一項策略。';
+}
+function ledgerRows(parent,rows){
+  parent.replaceChildren();
+  for(const [label,value] of rows){const row=document.createElement('div');row.className='ledger-row';const a=document.createElement('span'),b=document.createElement('span');a.textContent=label;b.textContent=value;row.append(a,b);parent.append(row);}
+}
+function execute(){
+  if(phase!=='choose'||!selected)return;
+  const next=advance(state,selected);
+  if(!next)return;
+  state=next;selected=null;phase='report';$('execute').disabled=true;show('report');renderHud();
+  const r=state.history.at(-1);
+  $('reportTitle').textContent=r.month+'結算｜'+r.action;$('reportStory').textContent=r.story;
+  ledgerRows($('ledger'),[['期初現金',money(r.opening)],['一次性投入',money(-r.cost)],['本月營運收入',money(r.income)],['本月營運支出',money(-r.expense)],['營運淨額（不含一次性投入）',signed(r.net)],['現金總變動',signed(r.total)],['期末現金',money(r.cash)],['月底可支撐',runwayText(r.runway)]]);
+  $('continue').textContent=state.month===months.length?'查看董事會檢視':'下一個月';
+  $('reportTitle').focus();
+}
+function renderBoard(){
+  phase='board';show('board');renderHud();
+  const result=boardOf(state);
+  $('boardTitle').textContent=result.pass?'模擬評核通過':'模擬評核未通過';
+  $('boardText').textContent='依本局三項門檻評核，非真實融資結果。士氣與導入 AI 只呈現情境影響，不代表已取得資金或驗證成效。';
+  $('criteria').replaceChildren();
+  for(const criterion of result.criteria){const li=document.createElement('li');li.textContent=(criterion.ok?'通過｜':'未通過｜')+criterion.label;li.className=criterion.ok?'good':'warn';$('criteria').append(li);}
+  $('history').replaceChildren();
+  for(const r of state.history){const card=document.createElement('div');card.className='report-card';const title=document.createElement('h3');title.textContent=r.month+'｜'+r.action;card.append(title);const ledger=document.createElement('div');ledgerRows(ledger,[['期初',money(r.opening)],['一次性投入',money(-r.cost)],['營運淨額',signed(r.net)],['現金總變動',signed(r.total)],['期末',money(r.cash)]]);card.append(ledger);$('history').append(card);}
+  $('boardTitle').focus();
+}
+function acknowledge(){
+  if(phase!=='report')return;
+  if(state.month===months.length)renderBoard();else renderChoice();
+}
+function restart(){
+  if(phase!=='board')return;
+  state=fresh();renderChoice();$('history').replaceChildren();$('criteria').replaceChildren();$('ledger').replaceChildren();
+}
+$('execute').addEventListener('click',execute);
+$('continue').addEventListener('click',acknowledge);
+$('restart').addEventListener('click',restart);
+renderChoice();
 </script>
 </body>
 </html>
